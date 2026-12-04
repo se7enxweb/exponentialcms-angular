@@ -1,5 +1,7 @@
 # @exponentialcms/angular
 
+[![CI](https://github.com/se7enxweb/exponentialcms-angular/actions/workflows/ci.yml/badge.svg)](https://github.com/se7enxweb/exponentialcms-angular/actions/workflows/ci.yml) [![Live integration](https://github.com/se7enxweb/exponentialcms-angular/actions/workflows/live.yml/badge.svg)](https://github.com/se7enxweb/exponentialcms-angular/actions/workflows/live.yml)
+
 Angular integration for the [Exponential CMS](https://github.com/se7enxweb/exponential): the client as a provider,
 queries that run once on the server and hydrate in the browser (TransferState), and the purge tags of a
 server-rendered page. TypeScript, ESM and CommonJS (the CommonJS build loads `@angular/core`, which is ESM only, so it
