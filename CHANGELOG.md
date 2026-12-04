@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 (not released yet)
+## 1.0.0 (not released yet)
 
 - Added: `provideExponential()`, `injectExponential()`, `injectExponentialQuery()` (a pending task on the server,
   TransferState on the server and in
