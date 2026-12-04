@@ -43,4 +43,4 @@ Not by this package. Keep data in a service, or use a cache library around the q
 Yes, with TransferState; prerendered pages carry no cache tags.
 
 **Is it free?**
-GNU GPL v2.0 or later.
+GNU GPL v2.0 or later, GNU LGPL v2.1 or later, or MIT, at your choice (see [LICENSE](../LICENSE)).
