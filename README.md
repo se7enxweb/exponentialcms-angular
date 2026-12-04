@@ -17,6 +17,7 @@ npm install @exponentialcms/client @exponentialcms/angular
 
 ```ts
 // app.config.ts
+import { type ApplicationConfig } from '@angular/core';
 import { provideExponential } from '@exponentialcms/angular';
 
 export const appConfig: ApplicationConfig = {
@@ -31,44 +32,85 @@ export const appConfig: ApplicationConfig = {
 ## Queries
 
 ```ts
+import { Component, signal } from '@angular/core';
+import { injectExponentialQuery, injectTransferredAnswer } from '@exponentialcms/angular';
+
 const ARTICLE = 'query ($id: Int) { node(id: $id) { name } }';
+type Article = { node: { name: string } | null };
 
 @Component({ selector: 'app-article', template: `<h1>{{ article()?.node?.name }}</h1>` })
 export class ArticleComponent {
   private readonly query = injectExponentialQuery();
   // the server's answer at once in the browser, so hydration keeps the server's DOM
-  readonly article = signal(injectTransferredAnswer<{ node: { name: string } }>(ARTICLE, { id: 312 }));
+  readonly article = signal(injectTransferredAnswer<Article>(ARTICLE, { id: 312 }));
 
   constructor() {
-    if (!this.article()) this.query<{ node: { name: string } }>(ARTICLE, { id: 312 }).then((data) => this.article.set(data));
+    if (!this.article()) void this.query<Article>(ARTICLE, { id: 312 }).then((data) => this.article.set(data));
   }
 }
 ```
 
 With Angular SSR, each answer on the server is kept in `TransferState`, so the browser hydrates without asking
-again; there the answers left by the server are read until the application is stable (every component of the first
-render finds them), then forgotten, and later calls ask the site. A query on the server is a pending task, so a
-zoneless server render waits for it before the page is serialized. The purge tags of
-every answer go to the page's response (`RESPONSE_INIT`, header `Cache-Tag`), for a CDN that purges by tag.
+again; there the answers left by the server are read until the application is stable, then forgotten, and later
+calls ask the site. A query on the server is a pending task, so a zoneless server render waits for it. The cache
+tags of every answer go to the page's response (`RESPONSE_INIT`, header `Cache-Tag`), for a CDN that purges by tag.
 `RESPONSE_INIT` exists for routes rendered on demand (`RenderMode.Server` with `AngularAppEngine`); prerendered
-routes and the older `CommonEngine` have none, so they carry no tags. The key
-of an answer is the query and its variables (in any key order). `injectExponential()` returns the client itself, for
-mutations, uploads or subscriptions.
+routes and the older `CommonEngine` have none, so they carry no tags. `injectExponential()` returns the client
+itself, for mutations, persisted queries, uploads or subscriptions.
 
 ## Revalidation
 
-Angular SSR serves its pages from your own server (`server.ts`). Check and pass on the webhooks there with the
-client's receiver:
+Check the webhooks in your SSR server (`server.ts`) with the client's receiver, and purge your CDN by tag:
 
 ```ts
 import { createWebhookReceiver, webhookResponse } from '@exponentialcms/client';
-const receive = createWebhookReceiver({ secret: process.env.EXPONENTIAL_WEBHOOK_SECRET!, invalidate: (tags) => cdn.purgeTags(tags) });
-// app.post('/api/revalidate', async (req, res) => { ... webhookResponse(await receive(toWebRequest(req))) ... })
+
+declare const cdn: { purgeTags(tags: string[]): Promise<void> };
+const receive = createWebhookReceiver({ secret: process.env['EXPONENTIAL_WEBHOOK_SECRET'] ?? 'set-me', invalidate: (tags) => cdn.purgeTags(tags) });
+export const revalidate = async (incoming: Request): Promise<Response> => webhookResponse(await receive(incoming));
 ```
 
 Rich text renders with `@exponentialcms/richtext` (`toHtml()`) bound to `[innerHTML]`; Angular's sanitizer keeps
 its output.
 
+## Features
+
+- **The client as a provider**: options, a client, or a factory that may `inject()`; several clients by injector.
+- **Queries that run once**: on the server the answer goes into `TransferState`; the browser reads it instead of
+  asking again, and synchronously with `injectTransferredAnswer()` for flicker-free hydration.
+- **Zoneless-ready**: every server request is a pending task.
+- **Cache tags on pages** rendered on demand, merged over every query of the page, with a tag limit.
+- **Stable keys** of queries and variables (`queryKey()`), whatever the key order.
+- **No compiler step**: plain TypeScript providers; standalone components, signals, NgModules all work.
+
+## Compatibility
+
+| | Supported | Tested in CI |
+|---|---|---|
+| `@angular/core` | 19 and later | 22.3 |
+| Angular SSR (`AngularAppEngine`, prerendering, `CommonEngine`) | 19 and later | no (real `@angular/core` with stand-ins for the render) |
+| Node.js | 20.19+, 22.12+, 24 | 20, 22, 24 |
+| TypeScript | 5.x | 5.9 |
+| `@exponentialcms/client` | 1.x | a pinned commit |
+
+## Documentation
+
+Start at **[docs/README.md](docs/README.md)**, with reading paths for beginners, Angular developers, operations and
+maintainers. Highlights: [getting started](docs/getting-started.md), [configuration](docs/configuration.md),
+[API reference](docs/api-reference.md), [TransferState and hydration](docs/transfer-state.md),
+[rendering modes](docs/rendering-ssr-ssg-edge.md), [caching](docs/caching.md), [revalidation](docs/revalidation.md),
+[testing](docs/testing.md), [troubleshooting](docs/troubleshooting.md), and [8 runnable examples](examples/README.md).
+
+## Development
+
+```bash
+npm ci
+npm run lint && npm run typecheck && npm test && npm run build && npm run docs:check && npm run examples
+```
+
+See [docs/maintainers.md](docs/maintainers.md).
+
 ## License
 
 GNU General Public License v2.0 or (at your option) any later version. Copyright (C) Exponential Foundation and 7x.
+See [LICENSE](LICENSE).

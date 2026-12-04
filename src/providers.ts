@@ -37,9 +37,40 @@ import {
 } from '@angular/core';
 import { createClient, type ClientOptions, type ExponentialClient, type TypedDocument } from '@exponentialcms/client';
 
-/** The client of the application. */
+/**
+ * The injection token of the application's `ExponentialClient`. `provideExponential()` provides it; inject it with
+ * `injectExponential()` or `inject(EXPONENTIAL_CLIENT)`. Provide it yourself only for a client made elsewhere (a
+ * test, a second siteaccess in a child injector).
+ *
+ * @example
+ * ```ts
+ * import { Injector, createEnvironmentInjector, inject, runInInjectionContext, type EnvironmentInjector } from '@angular/core';
+ * import { createClient } from '@exponentialcms/client';
+ * import { EXPONENTIAL_CLIENT } from '@exponentialcms/angular';
+ *
+ * const german = createClient({ url: 'https://www.example.com', siteaccess: 'ger' });
+ * const child = createEnvironmentInjector([{ provide: EXPONENTIAL_CLIENT, useValue: german }], Injector.NULL as unknown as EnvironmentInjector);
+ * runInInjectionContext(child, () => inject(EXPONENTIAL_CLIENT)) === german; // true
+ * ```
+ */
 export const EXPONENTIAL_CLIENT = new InjectionToken<ExponentialClient>('ExponentialClient');
 
+/**
+ * The options of the integration, the second argument of `provideExponential()`. Every option is optional; the
+ * defaults are `Cache-Tag`, 500 and `true`.
+ *
+ * @example
+ * ```ts
+ * import { provideExponential, type ExponentialAngularOptions } from '@exponentialcms/angular';
+ *
+ * const options: ExponentialAngularOptions = {
+ *   cacheTagHeader: 'Surrogate-Key', // Fastly: tags joined with spaces
+ *   maxCacheTags: 300,               // above it the page names only ez-all
+ *   transferState: true,             // hand server answers to the browser
+ * };
+ * const providers = provideExponential({ url: 'https://www.example.com', siteaccess: 'site' }, options);
+ * ```
+ */
 export interface ExponentialAngularOptions {
   /** The header the purge tags of a server-rendered page go to (default Cache-Tag; Surrogate-Key joins with spaces). */
   cacheTagHeader?: string;
@@ -49,15 +80,53 @@ export interface ExponentialAngularOptions {
   transferState?: boolean;
 }
 
-/** The options of the integration. */
+/**
+ * The injection token of the resolved options (every field set). Provided in root with the defaults
+ * `{ cacheTagHeader: 'Cache-Tag', maxCacheTags: 500, transferState: true }`; `provideExponential()` replaces them with
+ * the options you pass. Read it to know what the integration does, for example in a component that writes headers of
+ * its own.
+ *
+ * @example
+ * ```ts
+ * import { inject, runInInjectionContext } from '@angular/core';
+ * import { EXPONENTIAL_OPTIONS } from '@exponentialcms/angular';
+ *
+ * const options = runInInjectionContext(injector, () => inject(EXPONENTIAL_OPTIONS));
+ * console.log(options.cacheTagHeader, options.maxCacheTags, options.transferState);
+ * ```
+ */
 export const EXPONENTIAL_OPTIONS = new InjectionToken<Required<ExponentialAngularOptions>>('ExponentialOptions', {
   providedIn: 'root',
   factory: () => ({ cacheTagHeader: 'Cache-Tag', maxCacheTags: 500, transferState: true }),
 });
 
 /**
- * Provides the client: a client, the options of createClient(), or a factory (which may inject, for example the
- * siteaccess from a configuration token).
+ * Provides the client and the options of the integration, for `ApplicationConfig.providers` (or any environment
+ * injector). The first argument is a client, the options of `createClient()`, or a factory that returns a client
+ * (called in an injection context, so it may `inject()` a configuration token). Something with `execute` and `request`
+ * functions counts as a client.
+ *
+ * @param client - An `ExponentialClient`, `ClientOptions`, or `() => ExponentialClient`.
+ * @param options - See `ExponentialAngularOptions`.
+ * @returns Environment providers for `EXPONENTIAL_CLIENT` and `EXPONENTIAL_OPTIONS`.
+ *
+ * @example
+ * ```ts
+ * import { InjectionToken, inject, type ApplicationConfig } from '@angular/core';
+ * import { createClient } from '@exponentialcms/client';
+ * import { provideExponential } from '@exponentialcms/angular';
+ *
+ * // the options of createClient()
+ * export const appConfig: ApplicationConfig = {
+ *   providers: [provideExponential({ url: 'https://www.example.com', siteaccess: 'site' })],
+ * };
+ *
+ * // a factory that reads a configuration token
+ * const SITEACCESS = new InjectionToken<string>('siteaccess', { factory: () => 'site' });
+ * export const factoryConfig: ApplicationConfig = {
+ *   providers: [provideExponential(() => createClient({ url: 'https://www.example.com', siteaccess: inject(SITEACCESS) }), { cacheTagHeader: 'Surrogate-Key' })],
+ * };
+ * ```
  */
 export function provideExponential(
   client: ExponentialClient | ClientOptions | (() => ExponentialClient),
@@ -86,12 +155,46 @@ function isClient(value: unknown): value is ExponentialClient {
   return typeof (value as { execute?: unknown }).execute === 'function' && typeof (value as { request?: unknown }).request === 'function';
 }
 
-/** The client; in an injection context (a constructor, a field initializer, a factory). */
+/**
+ * The client of the application. Call it in an injection context (a constructor, a field initializer, a factory, or
+ * `runInInjectionContext`). Use it for what the query function does not do: mutations, persisted queries, uploads,
+ * subscriptions, `execute()` with request options.
+ *
+ * @returns The `ExponentialClient` that `provideExponential()` provided.
+ * @throws Angular's `NG0203` outside an injection context, and `NullInjectorError` when nothing provides the client.
+ *
+ * @example
+ * ```ts
+ * import { runInInjectionContext } from '@angular/core';
+ * import { injectExponential } from '@exponentialcms/angular';
+ *
+ * const client = runInInjectionContext(injector, () => injectExponential());
+ * const result = await client.persisted('articles', { limit: 10 });
+ * console.log(result.cacheTags);
+ * ```
+ */
 export function injectExponential(): ExponentialClient {
   return inject(EXPONENTIAL_CLIENT);
 }
 
-/** A stable key of a query and its variables (the object keys sorted at every level). */
+/**
+ * The TransferState key of a query and its variables: `exp:<hash of the text>:<hash of the variables>`, with the
+ * object keys sorted at every level, so `{ a: 1, b: 2 }` and `{ b: 2, a: 1 }` give the same key. The text counts
+ * character by character (other whitespace is another key). Hashes are 53-bit cyrb53 in base 36.
+ *
+ * @param document - The query text (or a `TypedDocument`).
+ * @param variables - The variables; none and `{}` give the same key.
+ *
+ * @example
+ * ```ts
+ * import { queryKey } from '@exponentialcms/angular';
+ *
+ * const NODE = 'query ($id: Int) { node(id: $id) { name } }';
+ * queryKey(NODE, { id: 7, lang: 'eng-US' }) === queryKey(NODE, { lang: 'eng-US', id: 7 }); // true
+ * queryKey(NODE) === queryKey(NODE, {});                                                   // true
+ * queryKey(NODE, { id: 7 }) === queryKey(NODE, { id: 8 });                                 // false
+ * ```
+ */
 export function queryKey(document: TypedDocument<unknown, never> | string, variables?: Record<string, unknown>): string {
   const text = typeof document === 'string' ? document : String((document as { toString(): string }).toString());
   const stable = (value: unknown): unknown =>
@@ -117,14 +220,47 @@ function hash(text: string): string {
   return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
 }
 
+/**
+ * The query function `injectExponentialQuery()` returns: `(document, variables?) => Promise<data>`. It takes no
+ * request options; use `injectExponential()` for those.
+ *
+ * @example
+ * ```ts
+ * import { runInInjectionContext } from '@angular/core';
+ * import { gql } from '@exponentialcms/client';
+ * import { injectExponentialQuery, type ExponentialQuery } from '@exponentialcms/angular';
+ *
+ * const query: ExponentialQuery = runInInjectionContext(injector, () => injectExponentialQuery());
+ * const Node = gql<{ node: { name: string } | null }, { id: number }>`query ($id: Int) { node(id: $id) { name } }`;
+ * const data = await query(Node, { id: 312 });
+ * console.log(data.node?.name);
+ * ```
+ */
 export type ExponentialQuery = <TData = unknown, TVariables extends Record<string, unknown> = Record<string, unknown>>(
   document: TypedDocument<TData, TVariables> | string,
   variables?: TVariables,
 ) => Promise<TData>;
 
 /**
- * A query function bound to the injection context it was made in: answers from TransferState in the browser, kept in
- * it on the server with the page's purge tags.
+ * A query function bound to the injection context it was made in. On the server it runs the query, keeps the data in
+ * `TransferState` (unless `transferState: false`), adds the answer's cache tags to the page's `RESPONSE_INIT` headers
+ * (when Angular provides one), and holds a `PendingTasks` task while the request runs, so a zoneless server render
+ * waits for it. In the browser it answers from `TransferState` when the server left the answer there (until the
+ * application is stable, then the entry is forgotten) and otherwise asks the site. It throws what the client throws;
+ * nothing is stored for a failed query.
+ *
+ * @returns An `ExponentialQuery`.
+ *
+ * @example
+ * ```ts
+ * import { runInInjectionContext } from '@angular/core';
+ * import { injectExponentialQuery } from '@exponentialcms/angular';
+ *
+ * const ARTICLE = 'query ($id: Int) { node(id: $id) { name } }';
+ * // in a component: private readonly query = injectExponentialQuery();
+ * const query = runInInjectionContext(injector, () => injectExponentialQuery());
+ * const data = await query<{ node: { name: string } | null }>(ARTICLE, { id: 312 });
+ * ```
  */
 export function injectExponentialQuery(): ExponentialQuery {
   const client = inject(EXPONENTIAL_CLIENT);
@@ -157,9 +293,27 @@ export function injectExponentialQuery(): ExponentialQuery {
 }
 
 /**
- * The value a server left in TransferState for a query, read at once (no Promise): what a signal starts with, so the
- * first change detection in the browser already has the data and hydration keeps the server's DOM. Undefined when
- * there is none (then run the query).
+ * The data a server left in `TransferState` for a query, read at once (no Promise), for the initial value of a
+ * signal: the first change detection in the browser then has the data, and hydration keeps the server's DOM.
+ * `undefined` on the server, without an answer for that key, or with `transferState: false`; then run the query.
+ * Reading it forgets the entry once the application is stable, as the query function does.
+ *
+ * @param document - The query text, exactly as the server ran it.
+ * @param variables - The variables, in any key order.
+ *
+ * @example
+ * ```ts
+ * import { runInInjectionContext, signal } from '@angular/core';
+ * import { injectExponentialQuery, injectTransferredAnswer } from '@exponentialcms/angular';
+ *
+ * const ARTICLE = 'query ($id: Int) { node(id: $id) { name } }';
+ * type Data = { node: { name: string } | null };
+ * runInInjectionContext(injector, () => {
+ *   const article = signal(injectTransferredAnswer<Data>(ARTICLE, { id: 312 }));
+ *   const query = injectExponentialQuery();
+ *   if (!article()) void query<Data>(ARTICLE, { id: 312 }).then((data) => article.set(data));
+ * });
+ * ```
  */
 export function injectTransferredAnswer<TData = unknown>(document: TypedDocument<TData, never> | string, variables?: Record<string, unknown>): TData | undefined {
   const state = inject(TransferState, { optional: true });
