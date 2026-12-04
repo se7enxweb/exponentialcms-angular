@@ -1,6 +1,11 @@
 # @exponentialcms/angular
 
-[![CI](https://github.com/se7enxweb/exponentialcms-angular/actions/workflows/ci.yml/badge.svg)](https://github.com/se7enxweb/exponentialcms-angular/actions/workflows/ci.yml) [![Live integration](https://github.com/se7enxweb/exponentialcms-angular/actions/workflows/live.yml/badge.svg)](https://github.com/se7enxweb/exponentialcms-angular/actions/workflows/live.yml) [![License: GPL-2.0-or-later OR LGPL-2.1-or-later OR MIT](https://img.shields.io/badge/license-GPL--2.0--or--later%20OR%20LGPL--2.1--or--later%20OR%20MIT-blue)](LICENSE)
+[![CI](https://github.com/se7enxweb/exponentialcms-angular/actions/workflows/ci.yml/badge.svg)](https://github.com/se7enxweb/exponentialcms-angular/actions/workflows/ci.yml) [![Live integration](https://github.com/se7enxweb/exponentialcms-angular/actions/workflows/live.yml/badge.svg)](https://github.com/se7enxweb/exponentialcms-angular/actions/workflows/live.yml) [![License: GPL-2.0-or-later OR LGPL-2.1-or-later OR MIT](https://img.shields.io/badge/license-GPL--2.0--or--later%20OR%20LGPL--2.1--or--later%20OR%20MIT-blue)](LICENSE) ![npm: not published yet](https://img.shields.io/badge/npm-not%20published%20yet-lightgrey)
+
+> Status: 1.0.0, pre-release, not published to npm yet. Install from GitHub until then:
+> `npm install github:se7enxweb/exponentialcms-angular`.
+
+> New here? The [5-minute Hello World](https://github.com/se7enxweb/create-exponentialcms/blob/main/docs/getting-started.md) runs Exponential 6 in a container and puts a typed query on a page.
 
 Angular integration for the [Exponential CMS](https://github.com/se7enxweb/exponential): the client as a provider,
 queries that run once on the server and hydrate in the browser (TransferState), and the purge tags of a
