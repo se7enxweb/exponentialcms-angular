@@ -35,7 +35,16 @@ import {
   type EnvironmentProviders,
   type StateKey,
 } from '@angular/core';
-import { createClient, type ClientOptions, type ExponentialClient, type TypedDocument } from '@exponentialcms/client';
+import {
+  CDN_CACHE_CONTROL_HEADERS,
+  CDN_TAG_HEADERS,
+  createClient,
+  isPrivateCacheControl,
+  makePrivate,
+  type ClientOptions,
+  type ExponentialClient,
+  type TypedDocument,
+} from '@exponentialcms/client';
 
 /**
  * The injection token of the application's `ExponentialClient`. `provideExponential()` provides it; inject it with
@@ -74,15 +83,20 @@ export const EXPONENTIAL_CLIENT = new InjectionToken<ExponentialClient>('Exponen
 export interface ExponentialAngularOptions {
   /** The header the purge tags of a server-rendered page go to (default Cache-Tag; Surrogate-Key joins with spaces). */
   cacheTagHeader?: string;
-  /** The most tags a page names; with more, only ez-all (which every change purges). Default 500. */
+  /**
+   * The most tags a page names; with more, or with a header longer than 16 000 characters, only ez-all (which every
+   * change purges). A positive integer; anything else throws a TypeError. Default 500.
+   */
   maxCacheTags?: number;
+  /** Put in front of every tag (several sites in one CDN zone): letters, digits, `_ . -` only. Default none. */
+  cacheTagPrefix?: string;
   /** Keep answers in TransferState for the browser (default true). */
   transferState?: boolean;
 }
 
 /**
  * The injection token of the resolved options (every field set). Provided in root with the defaults
- * `{ cacheTagHeader: 'Cache-Tag', maxCacheTags: 500, transferState: true }`; `provideExponential()` replaces them with
+ * `{ cacheTagHeader: 'Cache-Tag', maxCacheTags: 500, cacheTagPrefix: '', transferState: true }`; `provideExponential()` replaces them with
  * the options you pass. Read it to know what the integration does, for example in a component that writes headers of
  * its own.
  *
@@ -97,7 +111,7 @@ export interface ExponentialAngularOptions {
  */
 export const EXPONENTIAL_OPTIONS = new InjectionToken<Required<ExponentialAngularOptions>>('ExponentialOptions', {
   providedIn: 'root',
-  factory: () => ({ cacheTagHeader: 'Cache-Tag', maxCacheTags: 500, transferState: true }),
+  factory: () => ({ cacheTagHeader: 'Cache-Tag', maxCacheTags: 500, cacheTagPrefix: '', transferState: true }),
 });
 
 /**
@@ -138,13 +152,22 @@ export function provideExponential(
       : isClient(client)
         ? { provide: EXPONENTIAL_CLIENT, useValue: client }
         : { provide: EXPONENTIAL_CLIENT, useFactory: () => createClient(client) };
+  const maxCacheTags = options.maxCacheTags ?? 500;
+  if (!Number.isInteger(maxCacheTags) || maxCacheTags < 1) {
+    throw new TypeError('maxCacheTags is a positive integer');
+  }
+  const cacheTagPrefix = options.cacheTagPrefix ?? '';
+  if (!/^[A-Za-z0-9_.-]*$/.test(cacheTagPrefix)) {
+    throw new TypeError('a cache tag prefix holds letters, digits, _ . and - only');
+  }
   return makeEnvironmentProviders([
     clientProvider,
     {
       provide: EXPONENTIAL_OPTIONS,
       useValue: {
         cacheTagHeader: options.cacheTagHeader ?? 'Cache-Tag',
-        maxCacheTags: Math.max(1, options.maxCacheTags ?? 500),
+        maxCacheTags,
+        cacheTagPrefix,
         transferState: options.transferState ?? true,
       },
     },
@@ -197,8 +220,11 @@ export function injectExponential(): ExponentialClient {
  */
 export function queryKey(document: TypedDocument<unknown, never> | string, variables?: Record<string, unknown>): string {
   const text = typeof document === 'string' ? document : String((document as { toString(): string }).toString());
+  // a Date has no own keys: key it by its time, as JSON writes it (an invalid date by its text)
   const stable = (value: unknown): unknown =>
-    Array.isArray(value)
+    value instanceof Date
+      ? Number.isNaN(value.getTime()) ? 'Invalid Date' : value.toISOString()
+      : Array.isArray(value)
       ? value.map(stable)
       : value !== null && typeof value === 'object'
         ? Object.fromEntries(Object.keys(value as object).sort().map((k) => [k, stable((value as Record<string, unknown>)[k])]))
@@ -337,17 +363,46 @@ function forgetWhenStable(state: TransferState, appRef: ApplicationRef | null, k
 /** The responses whose tags went over the limit: they stay at ez-all, whatever later answers add. */
 const overflowed = new WeakSet<ResponseInit>();
 
+/** A tag a CDN header can carry: letters, digits, `_ . -`. */
+const CDN_TAG = /^[A-Za-z0-9_.-]+$/;
+/** Cloudflare and Fastly read at most 16 KB of tags: a longer header would be read in part, and purges would miss. */
+const MAX_HEADER = 16_000;
+
+/**
+ * Adds the tags of one answer to the page's tag header. It never makes a page more public than it is: a page that is
+ * private or no-store keeps no tag header and no CDN cache header, one that sets a cookie is made private (with
+ * Vary: Cookie), and one that is not 2xx is not tagged. Past maxCacheTags tags or MAX_HEADER characters the page names
+ * only ez-all, for the rest of the answer.
+ */
 function writeTags(init: ResponseInit, options: Required<ExponentialAngularOptions>, tags: Set<string>): void {
-  if (tags.size === 0 || overflowed.has(init)) return;
   const header = options.cacheTagHeader;
-  const separator = header.toLowerCase() === 'surrogate-key' ? ' ' : ',';
   const headers = init.headers instanceof Headers ? init.headers : new Headers(init.headers);
   init.headers = headers;
-  const all = new Set([...(headers.get(header)?.split(/[\s,]+/).filter(Boolean) ?? []), ...tags]);
-  if (all.size > options.maxCacheTags) {
-    overflowed.add(init);
-    headers.set(header, 'ez-all');
+  if (headers.has('Set-Cookie')) {
+    makePrivate(headers);
+    headers.delete(header);
     return;
   }
-  headers.set(header, [...all].join(separator));
+  if (isPrivateCacheControl(headers.get('Cache-Control'))) {
+    for (const name of [...CDN_CACHE_CONTROL_HEADERS, ...CDN_TAG_HEADERS, header]) headers.delete(name);
+    return;
+  }
+  const status = init.status ?? 200;
+  if (status < 200 || status > 299) return;
+  const prefix = options.cacheTagPrefix;
+  if (overflowed.has(init)) {
+    headers.set(header, `${prefix}ez-all`);
+    return;
+  }
+  const fresh = [...tags].map((tag) => prefix + tag).filter((tag) => CDN_TAG.test(tag));
+  if (fresh.length === 0) return;
+  const separator = header.toLowerCase() === 'surrogate-key' ? ' ' : ',';
+  const all = new Set([...(headers.get(header)?.split(/[\s,]+/).filter(Boolean) ?? []), ...fresh]);
+  const value = [...all].join(separator);
+  if (all.size > options.maxCacheTags || value.length > MAX_HEADER) {
+    overflowed.add(init);
+    headers.set(header, `${prefix}ez-all`);
+    return;
+  }
+  headers.set(header, value);
 }

@@ -23,5 +23,5 @@ const response = await handle(new Request('https://www.example.com/api/revalidat
 }));
 show(response?.status, purged);
 assert.equal(response?.status, 204);
-assert.deepEqual(purged, [['c312', 'l868', 'pl556', 'l556']]);
+assert.deepEqual(purged, [['c312', 'l868', 'pl556', 'l556', 'p556', 'dq']]);
 assert.equal(await handle(new Request('https://www.example.com/news')), null);

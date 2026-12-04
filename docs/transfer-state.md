@@ -45,7 +45,8 @@ they are harmless.
 - object keys are sorted at every level, so key order never matters;
 - the text counts exactly, whitespace included: share the query constant between server and browser (it is the same
   code in an Angular SSR app);
-- `undefined` values disappear (JSON), and a `Date` has no own keys, so **all dates look the same**: pass ISO strings;
+- `undefined` values disappear (JSON); a `Date` is keyed by its ISO string, as JSON writes it, so a `Date` and its
+  `toISOString()` give the same key (an invalid date is keyed as `Invalid Date`);
 - each hash has 53 bits.
 
 ## Why `injectTransferredAnswer()` exists

@@ -40,7 +40,7 @@ runInInjectionContext(child, () => inject(EXPONENTIAL_CLIENT)) === german; // tr
 *constant*, from `src/providers.ts`
 
 The injection token of the resolved options (every field set). Provided in root with the defaults
-`{ cacheTagHeader: 'Cache-Tag', maxCacheTags: 500, transferState: true }`; `provideExponential()` replaces them with
+`{ cacheTagHeader: 'Cache-Tag', maxCacheTags: 500, cacheTagPrefix: '', transferState: true }`; `provideExponential()` replaces them with
 the options you pass. Read it to know what the integration does, for example in a component that writes headers of
 its own.
 
@@ -228,6 +228,7 @@ defaults are `Cache-Tag`, 500 and `true`.
 interface ExponentialAngularOptions {
     cacheTagHeader?: string;
     maxCacheTags?: number;
+    cacheTagPrefix?: string;
     transferState?: boolean;
 }
 ```
@@ -235,7 +236,8 @@ interface ExponentialAngularOptions {
 | Member | Type | Default | Description |
 |---|---|---|---|
 | `cacheTagHeader?` | `string` |  | The header the purge tags of a server-rendered page go to (default Cache-Tag; Surrogate-Key joins with spaces). |
-| `maxCacheTags?` | `number` |  | The most tags a page names; with more, only ez-all (which every change purges). Default 500. |
+| `maxCacheTags?` | `number` |  | The most tags a page names; with more, or with a header longer than 16 000 characters, only ez-all (which every change purges). A positive integer; anything else throws a TypeError. Default 500. |
+| `cacheTagPrefix?` | `string` |  | Put in front of every tag (several sites in one CDN zone): letters, digits, `_ . -` only. Default none. |
 | `transferState?` | `boolean` |  | Keep answers in TransferState for the browser (default true). |
 
 **Example**

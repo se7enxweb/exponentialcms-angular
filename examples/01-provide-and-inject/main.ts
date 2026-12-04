@@ -40,9 +40,9 @@ const tuned = environment([provideExponential(own, { cacheTagHeader: 'Surrogate-
 assert.equal(runInInjectionContext(tuned, () => inject(EXPONENTIAL_CLIENT)), own);
 const options = runInInjectionContext(tuned, () => inject(EXPONENTIAL_OPTIONS));
 show(options);
-assert.deepEqual(options, { cacheTagHeader: 'Surrogate-Key', maxCacheTags: 500, transferState: true });
+assert.deepEqual(options, { cacheTagHeader: 'Surrogate-Key', maxCacheTags: 500, cacheTagPrefix: '', transferState: true });
 // no options: the defaults
-assert.deepEqual(runInInjectionContext(environment([provideExponential(own)]), () => inject(EXPONENTIAL_OPTIONS)), { cacheTagHeader: 'Cache-Tag', maxCacheTags: 500, transferState: true });
+assert.deepEqual(runInInjectionContext(environment([provideExponential(own)]), () => inject(EXPONENTIAL_OPTIONS)), { cacheTagHeader: 'Cache-Tag', maxCacheTags: 500, cacheTagPrefix: '', transferState: true });
 // without provideExponential() there is no client: injecting it fails
 assert.throws(() => runInInjectionContext(environment([]), () => injectExponential()), /ExponentialClient/);
 // and outside an injection context it fails too

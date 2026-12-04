@@ -24,11 +24,11 @@ runInInjectionContext(injector, () => {
 | pages carry no `Cache-Tag` | prerendered route, `CommonEngine`, or client rendering: no `RESPONSE_INIT` | render the route on demand (`RenderMode.Server` with `AngularAppEngine`) |
 | the tag header is `ez-all` only | more distinct tags than `maxCacheTags` on the page | raise it if your CDN allows, or show less on one page |
 | tags joined with commas on Fastly | `cacheTagHeader` is not `Surrogate-Key` | set `cacheTagHeader: 'Surrogate-Key'` |
-| `maxCacheTags: NaN` never overflows | `NaN` passes through `Math.max(1, NaN)` | pass a number |
-| two answers for different dates share one entry | `Date` variables all hash the same | pass ISO strings |
 | `require('@exponentialcms/angular')` fails with `ERR_REQUIRE_ESM` | Node older than 20.19 / 22.12 | upgrade Node, or use `import` |
 | CORS errors in the browser | the site does not allow your origin | `rest.ini [CorsSettings]` of the siteaccess |
-| a personal page is served to other visitors | a CDN cached a tagged personal page | make personal responses private in `server.ts` |
+| a personal page is served to other visitors | the page was not marked private before its queries ran, so it was tagged and cached | set `Cache-Control: private, no-store` before the queries run (see [caching.md](caching.md#private-pages)) |
+| `TypeError: maxCacheTags is a positive integer` | `maxCacheTags` is `NaN`, `0`, a fraction or `Infinity` | pass a whole number of 1 or more |
+| `TypeError: a cache tag prefix holds ...` | `cacheTagPrefix` has a space or another character a CDN header cannot carry | letters, digits, `_ . -` only |
 
 For errors of the requests themselves (`ExponentialGraphQLError` and others), see
 [errors-and-retries.md](errors-and-retries.md) and the client's troubleshooting page.

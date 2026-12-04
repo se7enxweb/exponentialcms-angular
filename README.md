@@ -31,8 +31,9 @@ export const appConfig: ApplicationConfig = {
 ```
 
 `provideExponential()` takes a client, the options of `createClient()`, or a factory (which may `inject()`). Options:
-`cacheTagHeader` (`Cache-Tag`; `Surrogate-Key` joins with spaces), `maxCacheTags` (500; above it only `ez-all`),
-`transferState` (true).
+`cacheTagHeader` (`Cache-Tag`; `Surrogate-Key` joins with spaces), `maxCacheTags` (500; above it, or past 16 000
+characters, only `ez-all`), `cacheTagPrefix` (none), `transferState` (true). A page that is private, sets a cookie or
+is not 2xx is never tagged.
 
 ## Queries
 

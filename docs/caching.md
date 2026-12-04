@@ -28,38 +28,46 @@ own cache (a service with a `Map`, or signals) for data many components share.
 On the server, every answer's tags are merged into one header of `RESPONSE_INIT`:
 
 - the header is `cacheTagHeader` (`Cache-Tag`); tags are joined with `,`, or with a space for `Surrogate-Key`;
+- each tag gets `cacheTagPrefix` in front (none by default), and a tag that is not a plain name (letters, digits,
+  `_ . -`) is left out;
 - tags already in that header (set by your own code) are kept, and duplicates are dropped;
-- above `maxCacheTags` distinct tags the header becomes `ez-all`, and stays `ez-all` for the rest of that response;
+- above `maxCacheTags` distinct tags, or when the header would pass 16 000 characters (what Cloudflare and Fastly
+  read), the header becomes `ez-all` (with the prefix) and stays so for the rest of that response. Tags are never
+  cut: a header the CDN reads only in part would make purges miss the page, and `ez-all` is purged by every change;
 - other headers of `RESPONSE_INIT` are not touched; a plain object of headers is replaced by a `Headers` object.
 
-Limits of this behavior, compared with the client's `applyCacheTags()`:
+It never makes a page more public than it is. Each time an answer's tags are added, the response is checked:
 
-| | `@exponentialcms/angular` | client `applyCacheTags()` |
-|---|---|---|
-| tag separator | `,`, or a space for `Surrogate-Key` | per CDN |
-| limit | number of tags (`maxCacheTags`), then `ez-all` | 16 000 characters, then `no-store` |
-| tag characters checked | no (tags come from the server's header, which only sends plain names) | yes |
-| prefix | no | yes |
-| private answers | **tagged anyway** | never tagged |
+| The response | What happens |
+|---|---|
+| `Cache-Control` says `private` or `no-store` | no tag header, and no CDN cache header (`CDN-Cache-Control`, `Surrogate-Control` ...) |
+| sets a cookie (`Set-Cookie`) | made private: `Cache-Control: private, no-store`, no tag or CDN cache header, `Vary: Cookie` |
+| status not 2xx (a 404, a redirect, an error page) | not tagged |
+| anything else | tagged |
+
+Set `Cache-Control` (and cookies, and the status) **before** the queries of the page run, so the check sees them. A
+page made private after a query loses the tags at the next query; to be sure, make it private in `server.ts` too.
 
 ## Private pages
 
-This package does not look at `Cache-Control` or cookies: a page rendered with a visitor's token or a preview token
-is tagged like any other. Such a page must never be stored by a shared cache. In `server.ts`, after rendering, make
-the response private:
+A page rendered with a visitor's token or a preview token must never be stored by a shared cache. Mark it private
+before the page renders (for example in a route guard or a resolver that writes `RESPONSE_INIT`):
 
 ```ts
-declare const response: Response;
-declare const isPersonal: boolean;
-if (isPersonal) {
-  response.headers.set('Cache-Control', 'private, no-store');
-  response.headers.delete('Cache-Tag'); // or your cacheTagHeader
-  response.headers.append('Vary', 'Cookie');
+import { inject } from '@angular/core';
+import { RESPONSE_INIT } from '@angular/core';
+
+export function markPrivate(): void {
+  const init = inject(RESPONSE_INIT, { optional: true });
+  if (!init) return; // in the browser
+  const headers = init.headers instanceof Headers ? init.headers : new Headers(init.headers);
+  headers.set('Cache-Control', 'private, no-store');
+  init.headers = headers;
 }
 ```
 
-A current `@exponentialcms/client` has `makePrivate(headers)`, which does this and also removes every CDN-specific
-cache header (`CDN-Cache-Control`, `Surrogate-Control` ...).
+The integration then writes no tags for that page. In `server.ts`, the client's `makePrivate(headers)` does the same
+for any response and also adds `Vary: Cookie`.
 
 ## Persisted queries
 

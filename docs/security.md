@@ -24,7 +24,7 @@ export const exponential = provideExponential(() => {
 |---|---|
 | a personal API key in the browser bundle | never pass a key in `provideExponential()` of `app.config.ts`; only in server-only providers from `process.env` |
 | restricted content inlined into public HTML | `TransferState` is part of the page: render with a key only what visitors may see, or keep such pages private |
-| a personal page in the CDN | this package tags every server-rendered page; make personal pages `private, no-store` in `server.ts` ([caching.md](caching.md#private-pages)) |
+| a personal page in the CDN | a page whose `Cache-Control` is `private` or `no-store`, or that sets a cookie, is never tagged and keeps no CDN cache header; mark personal pages private before their queries run ([caching.md](caching.md#private-pages)) |
 | user input in query text | always variables: `query(DOC, { alias })`, never string concatenation |
 | rich text HTML | render `@exponentialcms/richtext`'s `toHtml()` with `[innerHTML]`; Angular's sanitizer still applies; never `bypassSecurityTrustHtml` on server HTML |
 | image addresses | use the client's `safeImageUrl()` / `imageAttributes()`; Angular sanitizes `[src]` too |

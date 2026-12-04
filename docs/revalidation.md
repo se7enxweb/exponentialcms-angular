@@ -26,8 +26,8 @@ export async function revalidate(incoming: Request): Promise<Response> {
    `Cache-Tag` header (`RESPONSE_INIT`).
 2. The CDN keeps the page under those tags.
 3. An editor publishes; Exponential's event journal sends a webhook to your route.
-4. The receiver verifies it and turns the event into tags (`c312`, `l868`, `pl556`, `l556`), the same names the page
-   carries.
+4. The receiver verifies it and turns the event into tags (`c312`, `l868`, `pl556`, `l556`, `p556`, and `dq` for
+   searches), the same names the page carries.
 5. You ask the CDN to purge those tags.
 
 ## Setting up the webhook

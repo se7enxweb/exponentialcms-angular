@@ -129,3 +129,61 @@ test('a server render waits for the query (a pending task), and the browser keep
   assert.equal(state.isEmpty, true, 'forgotten once stable');
   assert.equal(runInInjectionContext(browser, () => injectTransferredAnswer(NODE, { id: 7 })), undefined);
 });
+
+test('maxCacheTags must be a positive integer: NaN, 0 and 2.5 are refused', () => {
+  const { client } = site([]);
+  for (const bad of [Number.NaN, 0, 2.5, Infinity]) {
+    assert.throws(() => provideExponential(client, { maxCacheTags: bad }), TypeError, String(bad));
+  }
+  assert.doesNotThrow(() => provideExponential(client, { maxCacheTags: 1 }));
+});
+
+test('queryKey tells dates apart, and keeps the keys of every other value', () => {
+  assert.notEqual(queryKey(NODE, { after: new Date('2026-01-01T00:00:00Z') }), queryKey(NODE, { after: new Date('2026-06-01T00:00:00Z') }));
+  assert.equal(queryKey(NODE, { after: new Date('2026-01-01T00:00:00Z') }), queryKey(NODE, { after: new Date(Date.UTC(2026, 0, 1)) }));
+  // a date is keyed like its JSON form, the ISO string
+  assert.equal(queryKey(NODE, { after: new Date('2026-01-01T00:00:00Z') }), queryKey(NODE, { after: '2026-01-01T00:00:00.000Z' }));
+  assert.equal(queryKey(NODE, { a: [1, { b: 2 }] }), queryKey(NODE, { a: [1, { b: 2 }] }));
+});
+
+async function render(init: ResponseInit, tags: string[], options: Parameters<typeof provideExponential>[1] = {}): Promise<Headers> {
+  const { client } = site(tags);
+  const env = injector([provideExponential(client, options), { provide: PLATFORM_ID, useValue: 'server' }, { provide: RESPONSE_INIT, useValue: init }]);
+  const query = runInInjectionContext(env, () => injectExponentialQuery());
+  for (let i = 0; i < tags.length || i === 0; i++) await query(NODE, { id: i });
+  return init.headers as Headers;
+}
+
+test('a private, no-store, cookie-setting or non-2xx page is never tagged', async () => {
+  const priv = await render({ headers: new Headers({ 'Cache-Control': 'private, max-age=0', 'CDN-Cache-Control': 'max-age=60' }) }, ['c1']);
+  assert.equal(priv.get('Cache-Tag'), null);
+  assert.equal(priv.get('CDN-Cache-Control'), null, 'no CDN keeps it either');
+  const noStore = await render({ headers: new Headers({ 'Cache-Control': 'no-store' }) }, ['c1']);
+  assert.equal(noStore.get('Cache-Tag'), null);
+  const cookie = await render({ headers: new Headers({ 'Cache-Control': 'public, s-maxage=60', 'Set-Cookie': 'session=1' }) }, ['c1']);
+  assert.equal(cookie.get('Cache-Tag'), null);
+  assert.equal(cookie.get('Cache-Control'), 'private, no-store');
+  assert.equal(cookie.get('Vary'), 'Cookie');
+  const missing = await render({ status: 404, headers: new Headers() }, ['c1']);
+  assert.equal(missing.get('Cache-Tag'), null);
+  // a page made private after an earlier query loses the tags it had
+  const init: ResponseInit = { headers: new Headers() };
+  const { client } = site(['c1', 'c2']);
+  const env = injector([provideExponential(client), { provide: PLATFORM_ID, useValue: 'server' }, { provide: RESPONSE_INIT, useValue: init }]);
+  const query = runInInjectionContext(env, () => injectExponentialQuery());
+  await query(NODE, { id: 1 });
+  assert.equal((init.headers as Headers).get('Cache-Tag'), 'c1');
+  (init.headers as Headers).set('Cache-Control', 'private');
+  await query(NODE, { id: 2 });
+  assert.equal((init.headers as Headers).get('Cache-Tag'), null);
+});
+
+test('a tag prefix, tags that are not plain names left out, and the 16 KB limit', async () => {
+  const { client } = site([]);
+  assert.throws(() => provideExponential(client, { cacheTagPrefix: 'a b' }), TypeError);
+  const prefixed = await render({ headers: new Headers() }, ['ez-all c1 l2'], { cacheTagPrefix: 'blog-' });
+  assert.equal(prefixed.get('Cache-Tag'), 'blog-ez-all,blog-c1,blog-l2');
+  const long = Array.from({ length: 3000 }, (_, i) => `c${100000 + i}`).join(' ');
+  const overflow = await render({ headers: new Headers() }, [long, 'c1'], { maxCacheTags: 10_000, cacheTagPrefix: 'blog-' });
+  assert.equal(overflow.get('Cache-Tag'), 'blog-ez-all', 'too long for one header: only ez-all, for the rest of the page');
+});

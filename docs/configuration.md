@@ -14,7 +14,7 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideExponential(
       { url: 'https://www.example.com', siteaccess: 'site', timeoutMs: 10_000 }, // createClient() options
-      { cacheTagHeader: 'Surrogate-Key', maxCacheTags: 300, transferState: true },
+      { cacheTagHeader: 'Surrogate-Key', maxCacheTags: 300, cacheTagPrefix: 'blog-', transferState: true },
     ),
   ],
 };
@@ -44,7 +44,8 @@ For `ClientOptions`, every option of `createClient()` applies: `url` (required),
 | Option | Type | Default | Description |
 |---|---|---|---|
 | `cacheTagHeader` | `string` | `'Cache-Tag'` | The response header of a server-rendered page that receives the cache tags. `Surrogate-Key` (any case) is joined with spaces; every other name with commas. |
-| `maxCacheTags` | `number` | `500` | The most distinct tags one page names. Above it the header is `ez-all` for the rest of that response. Values below 1 become 1. |
+| `maxCacheTags` | `number` | `500` | The most distinct tags one page names. Above it, or when the header would pass 16 000 characters, the header is `ez-all` for the rest of that response. A positive integer: `NaN`, `0`, `2.5` or `Infinity` throw a `TypeError` in `provideExponential()`. |
+| `cacheTagPrefix` | `string` | `''` | Put in front of every tag (several sites in one CDN zone; use the same prefix in the webhook receiver's `tagPrefix`). Letters, digits, `_ . -` only; anything else throws a `TypeError`. |
 | `transferState` | `boolean` | `true` | Keep answers in `TransferState` on the server and read them in the browser. `false` switches both off. |
 
 Typical header names:
@@ -62,7 +63,7 @@ Typical header names:
 | Token | Type | Provided by | Default |
 |---|---|---|---|
 | `EXPONENTIAL_CLIENT` | `InjectionToken<ExponentialClient>` | `provideExponential()` | none: injecting it without a provider fails |
-| `EXPONENTIAL_OPTIONS` | `InjectionToken<Required<ExponentialAngularOptions>>` | `provideExponential()`; also `providedIn: 'root'` | `{ cacheTagHeader: 'Cache-Tag', maxCacheTags: 500, transferState: true }` in the root injector |
+| `EXPONENTIAL_OPTIONS` | `InjectionToken<Required<ExponentialAngularOptions>>` | `provideExponential()`; also `providedIn: 'root'` | `{ cacheTagHeader: 'Cache-Tag', maxCacheTags: 500, cacheTagPrefix: '', transferState: true }` in the root injector |
 
 Angular tokens the package reads (all optional unless noted):
 

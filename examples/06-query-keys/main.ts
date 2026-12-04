@@ -21,7 +21,8 @@ assert.notEqual(queryKey(NODE), queryKey(NODE + ' '));
 // a TypedDocument is its text
 assert.equal(queryKey(gql`${NODE}`, { id: 1 }), queryKey(NODE, { id: 1 }));
 
-// edge cases of JSON: undefined values disappear, and a Date has no keys of its own, so every Date is the same
+// edge cases of JSON: undefined values disappear; a Date is keyed by its ISO string, as JSON writes it
 assert.equal(queryKey(NODE, { id: 1, lang: undefined }), queryKey(NODE, { id: 1 }));
-assert.equal(queryKey(NODE, { at: new Date(1) }), queryKey(NODE, { at: new Date(2) }), 'pass dates as ISO strings');
-assert.notEqual(queryKey(NODE, { at: new Date(1).toISOString() }), queryKey(NODE, { at: new Date(2).toISOString() }));
+assert.notEqual(queryKey(NODE, { at: new Date(1) }), queryKey(NODE, { at: new Date(2) }), 'two dates, two keys');
+assert.equal(queryKey(NODE, { at: new Date(1) }), queryKey(NODE, { at: new Date(1).toISOString() }), 'a Date and its ISO string');
+assert.equal(queryKey(NODE, { r: { from: new Date(0), to: new Date(5) } }), queryKey(NODE, { r: { to: new Date(5), from: new Date(0) } }));

@@ -63,12 +63,6 @@ test against a live site (the built package loads; the client reads the site).
 - **Regenerating from the schema**: not applicable; regenerate your application's types with codegen when
   `schemaHash` changes.
 
-## Known source issues
-
-- `maxCacheTags: NaN` disables the overflow (`Math.max(1, NaN)` is `NaN`).
-- `queryKey()` treats every `Date` the same (no own keys).
-- Tags are written to private responses too; there is no tag prefix and no length check (see [caching.md](caching.md)).
-
 ## Release checklist
 
 A published version is permanent: never move a tag or re-publish a version; fix mistakes in the next one.
