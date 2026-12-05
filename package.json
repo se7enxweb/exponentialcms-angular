@@ -68,13 +68,13 @@
     "access": "public"
   },
   "devDependencies": {
-    "@angular/core": "^22.3.0",
-    "@eslint/js": "^10.0.1",
+    "@angular/core": "22.3.0",
+    "@eslint/js": "10.0.1",
     "@exponentialcms/client": "github:se7enxweb/exponentialcms-client#4e4501f26194c7c532eab38eff6f9b0143deeaa6",
-    "@types/node": "^20.19.43",
-    "eslint": "^10.16.0",
-    "rxjs": "^7.8.2",
-    "typescript": "^5.9.3",
-    "typescript-eslint": "^8.74.0"
+    "@types/node": "20.19.43",
+    "eslint": "10.16.0",
+    "rxjs": "7.8.2",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.74.0"
   }
 }
