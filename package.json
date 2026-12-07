@@ -1,7 +1,7 @@
 {
   "name": "@exponentialcms/angular",
   "version": "1.0.0",
-  "description": "Angular integration for the Exponential CMS: the client as a provider, queries that run once on the server and hydrate in the browser (TransferState), and the purge tags of a server-rendered page.",
+  "description": "Angular integration for the Exponential CMS: the client as a provider, queries that run once on the server and hydrate in the browser (TransferState), the purge tags of a server-rendered page, and standalone rich text and image components.",
   "keywords": [
     "exponential",
     "exponential-cms",
@@ -33,7 +33,24 @@
         "default": "./dist/cjs/index.js"
       }
     },
+    "./components": {
+      "import": {
+        "types": "./dist/esm/components.d.ts",
+        "default": "./dist/esm/components.js"
+      },
+      "require": {
+        "types": "./dist/cjs/components.d.ts",
+        "default": "./dist/cjs/components.js"
+      }
+    },
     "./package.json": "./package.json"
+  },
+  "typesVersions": {
+    "*": {
+      "components": [
+        "dist/esm/components.d.ts"
+      ]
+    }
   },
   "files": [
     "dist",
@@ -49,10 +66,10 @@
     "node": "^20.19.0 || >=22.12.0"
   },
   "scripts": {
-    "build": "node scripts/clean.mjs dist && tsc -p tsconfig.esm.json && tsc -p tsconfig.cjs.json && node scripts/cjs-package.mjs",
+    "build": "node scripts/clean.mjs dist && ngc -p tsconfig.esm.json && ngc -p tsconfig.cjs.json && node scripts/cjs-package.mjs && node scripts/check-partial.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint .",
-    "pretest": "node scripts/clean.mjs build-test && tsc -p tsconfig.test.json",
+    "pretest": "node scripts/clean.mjs build-test && ngc -p tsconfig.test.json",
     "test": "node scripts/run-tests.mjs build-test/test",
     "prepare": "npm run build",
     "prepack": "npm run build",
@@ -61,21 +78,34 @@
     "examples": "node scripts/clean.mjs build-examples && tsc -p tsconfig.examples.json && node scripts/run-examples.mjs"
   },
   "peerDependencies": {
+    "@angular/common": ">=19.0.0",
     "@angular/core": ">=19.0.0",
-    "@exponentialcms/client": "^1.0.0"
+    "@exponentialcms/client": "^1.0.0",
+    "@exponentialcms/richtext": "^1.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@exponentialcms/richtext": {
+      "optional": true
+    }
   },
   "publishConfig": {
     "access": "public",
     "provenance": true
   },
   "devDependencies": {
+    "@angular/common": "22.3.0",
+    "@angular/compiler": "22.3.0",
+    "@angular/compiler-cli": "22.3.0",
     "@angular/core": "22.3.0",
+    "@angular/platform-browser": "22.3.0",
+    "@angular/platform-server": "22.3.0",
     "@eslint/js": "10.0.1",
     "@exponentialcms/client": "github:se7enxweb/exponentialcms-client#4e4501f26194c7c532eab38eff6f9b0143deeaa6",
+    "@exponentialcms/richtext": "github:se7enxweb/exponentialcms-richtext#9b002f45ecdb6d4340e08b15c1250a5f81516e12",
     "@types/node": "20.19.43",
     "eslint": "10.16.0",
     "rxjs": "7.8.2",
-    "typescript": "5.9.3",
+    "typescript": "6.0.3",
     "typescript-eslint": "8.74.0"
   }
 }

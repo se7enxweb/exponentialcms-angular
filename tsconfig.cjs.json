@@ -1,5 +1,6 @@
 {
   "extends": "./tsconfig.base.json",
-  "compilerOptions": { "module": "CommonJS", "moduleResolution": "Node10", "outDir": "dist/cjs", "rootDir": "src", "ignoreDeprecations": "5.0" },
+  "compilerOptions": { "module": "CommonJS", "moduleResolution": "Node10", "outDir": "dist/cjs", "rootDir": "src", "ignoreDeprecations": "6.0" },
+  "angularCompilerOptions": { "compilationMode": "partial", "strictTemplates": true, "strictInjectionParameters": true },
   "include": ["src"]
 }

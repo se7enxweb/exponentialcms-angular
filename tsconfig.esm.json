@@ -1,5 +1,6 @@
 {
   "extends": "./tsconfig.base.json",
   "compilerOptions": { "module": "ES2022", "moduleResolution": "Bundler", "outDir": "dist/esm", "rootDir": "src" },
+  "angularCompilerOptions": { "compilationMode": "partial", "strictTemplates": true, "strictInjectionParameters": true },
   "include": ["src"]
 }
