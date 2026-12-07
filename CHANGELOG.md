@@ -5,6 +5,20 @@
 The first release on npm. The GitHub tag v1.0.0 marks an earlier state of this work and was never published
 to npm; everything since the start of the package is listed here.
 
+- Added: the entry point `@exponentialcms/angular/components` with `ExpRichTextComponent` (`<exp-rich-text>`), a
+  standalone component that renders a rich text field from the
+  parsed tree of `@exponentialcms/richtext` without inserting any HTML string: safe link addresses only, `rel` on
+  `_blank` links, the server's `links`, a heading offset kept within h1 to h6, and templates for links, embeds and
+  custom tags. It replaces the earlier advice to bind `toHtml()` to `[innerHTML]`.
+- Added: `ExpImageComponent` (`<exp-image>`), an `<img>` of an image alias with width, height, `srcset`/`sizes`,
+  `loading="lazy"` by default and `decoding="async"`, built on the client's `imageAttributes()`.
+- Updated: The build compiles with `ngc` in partial mode (Angular's library format), so AOT applications use the
+  components as they are; the build fails when a component in `dist/` is not a partial declaration. TypeScript 6.0
+  is the development compiler (what `@angular/compiler-cli` 22 needs); `@angular/common` and
+  `@exponentialcms/richtext` are new peer dependencies.
+- Updated: The README follows the common structure of the packages (install, quick start, API reference,
+  configuration, errors, runtime compatibility with what CI really tests, security, related packages), and
+  `docs/rich-text-and-images.md` documents the components.
 - Updated: The license expression is `MIT OR LGPL-2.1-or-later OR GPL-2.0-or-later`, in that order everywhere.
   LICENSING.md explains the choice, the texts are in the root (LICENSE-*) and in LICENSES/ with REUSE.toml, so
   GitHub and npm both detect the licenses.

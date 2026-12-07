@@ -23,8 +23,13 @@ docs/              these pages; api-reference.md is generated
 
 Design rules:
 
-- **No Angular compiler step.** Plain TypeScript: tokens, `makeEnvironmentProviders`, `inject()`. No decorators, no
-  components, so it builds with `tsc` and works with every Angular build setup.
+- **Partial compilation for the components.** Providers are plain TypeScript (tokens, `makeEnvironmentProviders`,
+  `inject()`). The two components (`ExpRichTextComponent`, `ExpImageComponent`) are compiled by `ngc` with
+  `compilationMode: "partial"`, the format Angular libraries ship: the application's linker finishes them, so AOT
+  and JIT applications both use them. `scripts/check-partial.mjs` (the last step of `npm run build`) fails when a
+  component in `dist/` is not a partial declaration (`ɵɵngDeclareComponent`).
+- **No HTML strings.** The rich text component renders the tree from its template; never `[innerHTML]`, never
+  `bypassSecurityTrust*`.
 - **Optional Angular services.** `TransferState`, `RESPONSE_INIT`, `PendingTasks`, `ApplicationRef` and
   `PLATFORM_ID` are injected optionally, so the package works in tests and without SSR.
 - **Same key on both sides.** `queryKey()` must give the same key in the server and the browser; changing its format
@@ -36,9 +41,9 @@ Design rules:
 
 | Script | Does |
 |---|---|
-| `npm run build` | ESM and CommonJS builds into `dist/` |
+| `npm run build` | ESM and CommonJS builds into `dist/` with `ngc` (partial compilation), then the partial-declaration check |
 | `npm run typecheck`, `npm run lint` | tsc and ESLint |
-| `npm test` | the unit tests |
+| `npm test` | the unit tests, built with `ngc` (partial, like `dist/`); the components are rendered with `@angular/platform-server`, with `@angular/compiler` finishing the partial declarations |
 | `npm run docs:api` | regenerates `docs/api-reference.md` from TSDoc |
 | `npm run docs:check` | fails on a stale reference or an export without an `@example`; type-checks every TypeScript block of the README, the docs and the example READMEs against the built package |
 | `npm run examples` | compiles and runs every example against the mock |

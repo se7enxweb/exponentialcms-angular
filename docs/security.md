@@ -1,7 +1,7 @@
 # Security
 
 **What this is.** The security points of an Angular application on Exponential that this package touches: keys and
-bundles, TransferState in HTML, private pages behind CDNs, rich text and `[innerHTML]`, and query text. **When to use
+bundles, TransferState in HTML, private pages behind CDNs, rich text and images, and query text. **When to use
 it.** Before production, and in reviews.
 
 Quick example, a key that can only exist on the server:
@@ -26,8 +26,8 @@ export const exponential = provideExponential(() => {
 | restricted content inlined into public HTML | `TransferState` is part of the page: render with a key only what visitors may see, or keep such pages private |
 | a personal page in the CDN | a page whose `Cache-Control` is `private` or `no-store`, or that sets a cookie, is never tagged and keeps no CDN cache header; mark personal pages private before their queries run ([caching.md](caching.md#private-pages)) |
 | user input in query text | always variables: `query(DOC, { alias })`, never string concatenation |
-| rich text HTML | render `@exponentialcms/richtext`'s `toHtml()` with `[innerHTML]`; Angular's sanitizer still applies; never `bypassSecurityTrustHtml` on server HTML |
-| image addresses | use the client's `safeImageUrl()` / `imageAttributes()`; Angular sanitizes `[src]` too |
+| rich text HTML | render with `ExpRichTextComponent`: it builds elements from the parsed tree and inserts no HTML string; never `bypassSecurityTrustHtml` on server HTML |
+| image addresses | use `ExpImageComponent` or the client's `safeImageUrl()` / `imageAttributes()`; Angular sanitizes `[src]` too |
 | forged webhooks | verify every webhook (`createWebhookReceiver`) before purging |
 | secrets in logs | the client's middleware sees `Authorization`: redact |
 

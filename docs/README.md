@@ -18,7 +18,7 @@ export const appConfig: ApplicationConfig = { providers: [provideExponential({ u
 | You are | Read, in this order |
 |---|---|
 | **new to Exponential or to this package** | [getting-started.md](getting-started.md), [exponential-background.md](exponential-background.md), [examples 01 to 04](../examples/README.md), [glossary.md](glossary.md) |
-| **an Angular developer** building pages | [providers.md](providers.md), [transfer-state.md](transfer-state.md), [rendering-ssr-ssg-edge.md](rendering-ssr-ssg-edge.md), [caching.md](caching.md), [revalidation.md](revalidation.md), [testing.md](testing.md) |
+| **an Angular developer** building pages | [providers.md](providers.md), [rich-text-and-images.md](rich-text-and-images.md), [transfer-state.md](transfer-state.md), [rendering-ssr-ssg-edge.md](rendering-ssr-ssg-edge.md), [caching.md](caching.md), [revalidation.md](revalidation.md), [testing.md](testing.md) |
 | **operations** (CDN, SSR server, the CMS) | [revalidation.md](revalidation.md), [caching.md](caching.md), [security.md](security.md), [performance.md](performance.md), [troubleshooting.md](troubleshooting.md) |
 | **a maintainer** | [maintainers.md](maintainers.md), [api-reference.md](api-reference.md), [upgrading.md](upgrading.md) |
 
@@ -31,6 +31,7 @@ export const appConfig: ApplicationConfig = { providers: [provideExponential({ u
 | [configuration.md](configuration.md) | every parameter, option and token |
 | [api-reference.md](api-reference.md) | every export, generated from the source's TSDoc |
 | [providers.md](providers.md) | the three ways to provide a client, injection contexts, several clients |
+| [rich-text-and-images.md](rich-text-and-images.md) | `ExpRichTextComponent` and `ExpImageComponent`: inputs, templates, safety |
 | [transfer-state.md](transfer-state.md) | keys, the life of an answer, flicker-free hydration |
 | [rendering-ssr-ssg-edge.md](rendering-ssr-ssg-edge.md) | client, on demand, prerender, zoneless, edge |
 | [caching.md](caching.md) | TransferState, CDN tags, private pages, persisted queries |

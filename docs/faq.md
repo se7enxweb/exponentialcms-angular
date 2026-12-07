@@ -13,9 +13,9 @@ await client.request('mutation { publishDraft(id: 59338, version: 2) { status } 
 ```
 
 **Are there components or directives?**
-No. The package is providers and inject functions only, so it needs no Angular compiler step and works with any
-template style. Render rich text with `@exponentialcms/richtext` and `[innerHTML]`, images with the client's
-`imageAttributes()`.
+Two standalone components, from `@exponentialcms/angular/components`: `ExpRichTextComponent` (`<exp-rich-text>`) for rich text fields and `ExpImageComponent`
+(`<exp-image>`) for image aliases, shipped compiled for the Angular linker. See
+[rich-text-and-images.md](rich-text-and-images.md). Everything else is providers and inject functions.
 
 **Does it work with NgModules?**
 Yes: `provideExponential()` returns environment providers, which an NgModule's `providers` accept.
