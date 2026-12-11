@@ -1,6 +1,6 @@
 {
   "name": "@exponentialcms/angular",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Angular integration for the Exponential CMS: the client as a provider, queries that run once on the server and hydrate in the browser (TransferState), the purge tags of a server-rendered page, and standalone rich text and image components.",
   "keywords": [
     "exponential",
