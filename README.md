@@ -14,9 +14,6 @@ compilation), so AOT applications use them as they are; they work with signals a
 
 ## Install
 
-> Not on npm yet: the first release is being prepared. Until then install from GitHub:
-> `npm install github:se7enxweb/exponentialcms-angular`.
-
 ```sh
 npm i @exponentialcms/angular @exponentialcms/client @exponentialcms/richtext
 ```
